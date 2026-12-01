@@ -66,14 +66,26 @@ pytest                          # tests
  
 Each notebook reads its data from its own folder, so run it from there.
  
-| Homework | Data | In git? |
+| Homework | Data | Where |
 |---|---|---|
-| 1 | `NKE.csv` (downloaded with `yfinance`) | Yes |
-| 2 | `Henderson2.wav` | Yes |
-| 4 | `Leg Agility/Signal01–05.txt` | Yes |
-| 5 | `Turns/S1-*.txt`, `Turns/S2-*.txt` | Yes |
-| 7 | `Me7-iP.MOV`, `NotMe7-iP.MOV`, `IMG_1133.MOV` and their cached `*_rgb.npz` channel means | Yes |
-| 8 | `P01_ecg.npz`, `P02_ecg.npz`, `P03_ecg.npz` | **No.** Get them from the course and place them in `Homework 8/` |
+| 1 | `NKE.csv` (downloaded with `yfinance`) | In git |
+| 2 | `Henderson2.wav` | In git |
+| 4 | `Leg Agility/Signal01–05.txt` | In git |
+| 5 | `Turns/S1-*.txt`, `Turns/S2-*.txt` | In git |
+| 7 | `Me7-iP.MOV`, `NotMe7-iP.MOV`, `IMG_1133.MOV` and their cached `*_rgb.npz` channel means | In git |
+| 8 | `P01_ecg`, `P02_ecg`, `P03_ecg` (`.npz` and `.mat`) | [Release `hw8-ecg-data`](https://github.com/Jon-Knapp/EE522/releases/tag/hw8-ecg-data) |
+ 
+The three ECG recordings are 48 hours each, about 346 MB per file, which is too large for git. They are in
+the [`hw8-ecg-data` release](https://github.com/Jon-Knapp/EE522/releases/tag/hw8-ecg-data) as `EE522_HW8_ECG_recordings.zip`. Download it and unzip it into
+`Homework 8/`, next to the notebook:
+ 
+```bash
+cd "Homework 8"
+curl -LO https://github.com/Jon-Knapp/EE522/releases/download/hw8-ecg-data/EE522_HW8_ECG_recordings.zip
+unzip EE522_HW8_ECG_recordings.zip
+```
+ 
+The notebook reads the `.npz` files. The `.mat` files hold the same samples for MATLAB.
  
 `.mat`, `.npz` and `.mp4` files are git-ignored. The project's videos are written to
 `Project/output/`. Only a sample run's frames, ground truth and metadata are committed.
@@ -84,11 +96,11 @@ Each notebook reads its data from its own folder, so run it from there.
 Homework 1/   Trend Following: notebook, HTML export, NKE.csv, trend plots
 Homework 2/   Microelectrode Recording Detection: notebook, HTML export, Henderson2.wav, figures
 Homework 3/   Frequency Response: notebook, PDF and HTML exports
-Homework 4/   Leg Agility Filter: notebook, Leg Agility/ signals
+Homework 4/   Leg Agility Filter: notebook, PDF, Leg Agility/ signals
 Homework 5/   Turn Detection: notebook, PDF, Turns/ gyroscope data
 Homework 6/   Non-negative FIR Filter Design: notebook, PDF, previous version
 Homework 7/   Optical Heart Rate: notebook, PDF, videos and cached RGB means
-Homework 8/   ECG Detection: notebook, PDF (recordings not in git)
+Homework 8/   ECG Detection: notebook, PDF (recordings in the hw8-ecg-data release)
 Project/      Conductor gallop simulator
   config.py         all tunable constants
   main.py           command-line entry point
@@ -113,4 +125,5 @@ choices and conclusions are mine. Each notebook explains the reasoning behind th
 The code and write-ups are released under the [MIT License](LICENSE), © 2026 Jon Knapp. Data
 supplied for the assignments by the course (and NKE price data from Yahoo Finance) belongs to its
 original owners and is included only so the notebooks run.
+ 
  
