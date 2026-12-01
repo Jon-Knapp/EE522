@@ -38,8 +38,9 @@ PREVIEW = False                  # Show frames in an OpenCV window while renderi
 # Span and conductor physics (defaults for every conductor in CONDUCTORS)
 # =============================================================================
 SPAN_LENGTH_M = 250.0            # Tower-to-tower distance (field galloping data cover 50-450 m [OB Sec. 4.5.4])
-CONDUCTOR_PRESET = "drake_acsr"  # Bare-conductor properties from [OB App. 1]; see gallop_sim/reference.py
+CONDUCTOR_PRESET = "drake_acsr"  # Bare-conductor properties from [OB App. 1], same as [RUS 1724E-200 App. B]
 CONDUCTOR_TENSION_N = 35_000.0   # Horizontal tension: 25 % RTS of Drake; lines are strung at 20-33 % RTS [OB Sec. 4.3.3]
+                                 # and RUS caps final unloaded tension at 25 % [RUS 1724E-200 Table 9-3]
 CONDUCTOR_MASS_PER_M = 1.6281    # Bare mass, used only when no preset applies (Drake value)
 CONDUCTOR_DIAMETER_M = 0.028143  # Bare diameter, used only when no preset applies (Drake value)
 ICE_THICKNESS_M = 0.006          # Equivalent radial glaze ice; thin-to-moderate ice gallops most [OB App. 4.5]
@@ -54,13 +55,36 @@ CONDUCTOR_POINTS = 240           # Points used to draw each conductor along the 
 # attach_y_m / attach_z_m: where the wire hangs at the towers (bottom of the insulator string).
 # insulator_m: insulator string length (0 = attached directly to the tower peak, e.g. a shield wire).
 # aero_scale: multiplies the gallop driving term (Den Hartog) or amplitudes (kinematic) for this wire.
+#
+# Tower geometry: one side of the 230 kV double-circuit steel tower in ABB T&D Reference Book Fig. 13e
+# [ABB p. 590]; only the +Y circuit is modelled. SOURCE_MAP.md lists every source and check. Converted:
+#   cross-arms at 98 / 78 / 58 ft (29.87 / 23.77 / 17.68 m), 20 ft (6.10 m) apart; arm tips 16 / 24 / 16 ft
+#   (4.88 / 7.32 / 4.88 m) from the centreline, so the middle phase is offset 2.44 m outboard; shield-wire
+#   peaks at 110 ft (33.53 m).
+# Insulator strings: 2.29 m, the USBR standard 230 kV string (2,286 mm) [USBR Table 30]; RUS 230 kV tangent
+#   strings are 1.93-2.21 m for 12-14 units [RUS 1728F-811 Table 1]. attach_z_m = arm height - 2.29 m.
+# Checks this layout passes: phase spacing >= 9.6 ft at the tower and 9.0 ft in the span [RUS 1724E-200
+#   Table 6-1]; shield-to-phase >= 6.4 ft at the tower; double-loop galloping ellipses [RUS 1724E-200 Fig. 6-3]
+#   kept apart by more than the 230 kV flashover gaps (0.76 m phase-phase, 0.61 m phase-ground [OB Table 4.5-5]).
+#   Single-loop ellipses would overlap shield and phase_A, but single-loop gallop is rare in spans over
+#   600-700 ft (183-213 m) [RUS 1724E-200 Sec. 6.e(1)] and this span is 250 m.
 CONDUCTORS = [
-    # 3/8" EHS steel shield wire [OB Table A1-11] at ~18 % RTS, so its sag is close to the phases'.
-    {"name": "shield", "attach_y_m": 0.0, "attach_z_m": 37.0, "insulator_m": 0.0,
-     "preset": "ehs_3_8_steel", "tension_n": 12_500.0, "aero_scale": 0.6},
-    {"name": "phase_A", "attach_y_m": 5.0, "attach_z_m": 30.0, "insulator_m": 2.5, "aero_scale": 1.0},
-    {"name": "phase_B", "attach_y_m": 5.5, "attach_z_m": 24.0, "insulator_m": 2.5, "aero_scale": 0.9},
-    {"name": "phase_C", "attach_y_m": 5.0, "attach_z_m": 18.0, "insulator_m": 2.5, "aero_scale": 0.8},
+    # 3/8" EHS steel shield wire [OB Table A1-11; RUS 1724E-200 App. B: 0.360 in, 0.273 lb/ft, 15,400 lb].
+    # Two shield wires on the tower peaks, as steel tower lines normally carry [USBR Ch. III; ABB Fig. 13e].
+    # y = +/-3.0 m keeps the shielding angle to the outermost phase (phase_B) at 19.7 deg, inside the
+    # 20 deg steel-tower limit [USBR Ch. III] and RUS's ~23 deg for a 110 ft structure [RUS Table 8-3]. The
+    # drawing does not dimension this offset; it is derived from that rule.
+    # 10.9 kN (15.9 % RTS, under the 20 % EHS limit [RUS Table 9-3]) makes the bare shield sag 80 % of the
+    # phase sag (2.86 m vs 3.57 m), the usual coordination for midspan clearance [RUS 1724E-200 Sec. 6.d].
+    {"name": "shield", "attach_y_m": 3.0, "attach_z_m": 33.53, "insulator_m": 0.0,
+     "preset": "ehs_3_8_steel", "tension_n": 10_900.0, "aero_scale": 0.6},
+    {"name": "phase_A", "attach_y_m": 4.88, "attach_z_m": 27.58, "insulator_m": 2.29, "aero_scale": 1.0},
+    {"name": "phase_B", "attach_y_m": 7.32, "attach_z_m": 21.48, "insulator_m": 2.29, "aero_scale": 0.9},
+    {"name": "phase_C", "attach_y_m": 4.88, "attach_z_m": 15.39, "insulator_m": 2.29, "aero_scale": 0.8},
+    # Second shield wire on the opposite peak (above the unmodelled far circuit). Listed last so the
+    # indices of the wires above are unchanged.
+    {"name": "shield_2", "attach_y_m": -3.0, "attach_z_m": 33.53, "insulator_m": 0.0,
+     "preset": "ehs_3_8_steel", "tension_n": 10_900.0, "aero_scale": 0.6},
 ]
 
 # =============================================================================

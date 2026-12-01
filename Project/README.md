@@ -5,6 +5,9 @@ ground truth, for developing and testing computer-vision gallop monitoring.
 Physical defaults, motion characteristics, and plausibility checks follow EPRI's
 *Transmission Line Reference Book: Wind-Induced Conductor Motion* (the "Orange
 Book") [1]; see [Orange Book basis](#orange-book-basis) and [References](#references).
+The tower, shield-wire, and conductor layout follows a 230 kV steel tower and US
+design rules [2]–[5]; see [Tower and clearance basis](#tower-and-clearance-basis)
+and `SOURCE_MAP.md`.
 
 ## Where this fits
 
@@ -149,19 +152,20 @@ Each run creates `output/<run_name>/` (timestamped unless `--name` is given):
 | `<wire>_x<pct>_dz_m`, `_dy_m` | Gallop displacement from the blown-out rest position at `<pct>`% of the span |
 | `<wire>_x<pct>_u_px`, `_v_px` | Pixel position of that point in the saved (shaken) frame |
 
-`<pct>` comes from `GT_SAMPLE_FRACTIONS` (default 25, 50, 75 %). Two-loop gallop has a
-node at midspan, so the 25 % and 75 % points move most. The amplitude envelope is
-exact for a single active mode and a conservative upper bound when several modes are
-active together. It measures all motion about the rest position, so an ice-shedding
-jump also raises it (and can raise an alert); `alert_events.csv` labels those events
-`ice_shed` so you can grade either policy.
+`<wire>` is each name in `CONDUCTORS`: by default `shield`, `phase_A`, `phase_B`,
+`phase_C`, and `shield_2`. `<pct>` comes from `GT_SAMPLE_FRACTIONS` (default 25, 50,
+75 %). Two-loop gallop has a node at midspan, so the 25 % and 75 % points move most.
+The amplitude envelope is exact for a single active mode and a conservative upper
+bound when several modes are active together. It measures all motion about the rest
+position, so an ice-shedding jump also raises it (and can raise an alert);
+`alert_events.csv` labels those events `ice_shed` so you can grade either policy.
 
 ## Configuration guide (`config.py`)
 
 | Section | Key settings |
 |---|---|
 | Run/output | `DURATION_S`, `FPS`, `RANDOM_SEED`, `SAVE_CLEAN_VIDEO` |
-| Span physics | `SPAN_LENGTH_M`, `CONDUCTOR_PRESET`, `CONDUCTOR_TENSION_N`, `ICE_THICKNESS_M`, `DAMPING_RATIO`, `CONDUCTORS` (per-wire `preset`, `tension_n` or `tension_pct_rts`) |
+| Span physics | `SPAN_LENGTH_M`, `CONDUCTOR_PRESET`, `CONDUCTOR_TENSION_N`, `ICE_THICKNESS_M`, `DAMPING_RATIO`, `CONDUCTORS` (per-wire position, insulator length, `preset`, `tension_n` or `tension_pct_rts`; the comments above it give the tower source and checks) |
 | Gallop | `MOTION_MODEL`, `MODE_NUMBERS`, `MODE_COUPLING`, `MODE_AERO_WEIGHTS`, `AMPLITUDE_CALIBRATION`, `HUNT_RICHARDS_RATIO`, `REFERENCE_WIND_MS`, `KINEMATIC_*`, `ICE_SHED_EVENTS` |
 | Orbit | `ORBIT_WIDTH_RATIO`, `ORBIT_TILT_DEG`, `ORBIT_STATIC_QUANTILE`, or explicit `SWAY_RATIO`/`SWAY_PHASE_DEG` |
 | Wind | `WIND_SCHEDULE`, `TERRAIN_CATEGORY`, `WIND_ANGLE_DEG`, `WIND_GUST_STD_MS`, `WIND_GUST_TIMESCALE_S`, `BLOWOUT_*` |
@@ -190,6 +194,24 @@ moves the wire about 16 px.
 | Ice shedding | Jump and ring-down after ice release; sag change drives the jump [1, Secs. 7.4.3, 7.4.4] | `Conductor.shed_ice` |
 | Camera placement | Broadside views for amplitude, along-line views for modes and phases [1, Sec. 4.4.3] | `config` camera comments |
 
+## Tower and clearance basis
+
+The default `CONDUCTORS` layout is one circuit of the 230 kV double-circuit steel
+tower in [2, Fig. 13e], with insulator lengths, shield-wire placement, and shield
+tension set from US design rules. `SOURCE_MAP.md` gives every value, its source,
+and the checks it passes; the summary:
+
+| Feature | Value | Source |
+|---|---|---|
+| Arm heights, phase spacing | Arms at 29.87 / 23.77 / 17.68 m, 6.10 m apart | [2, Fig. 13e] |
+| Arm lengths | 4.88 / 7.32 / 4.88 m; middle phase 2.44 m outboard | [2, Fig. 13e]; real 240 kV towers use 3.65–5.0 m [6, Table 5.3] |
+| Insulator strings | 2.29 m | [5, Table 30]; [4, Table 1] gives 1.93–2.21 m |
+| Shield wires | Two, on peaks at 33.53 m, ±3.0 m from the centreline | Height [2, Fig. 13e]; two wires [5, Ch. III]; offset derived from the 20° steel-tower shielding angle [5, Ch. III] and [3, Table 8-3] |
+| Shield tension | 10.9 kN, so its bare sag is 80 % of the phase sag | [3, Sec. 6.d, Table 9-3] |
+| Conductor data | Drake 1.108 in, 1.094 lb/ft, 31,500 lb; 3/8″ EHS 0.360 in, 0.273 lb/ft, 15,400 lb | [3, App. B], matching [1, App. 1] |
+| Spacing checks | Phase and shield spacing at the tower and in the span | [3, Table 6-1] |
+| Galloping-ellipse check | Double-loop ellipses [3, Fig. 6-3] stay ≥ 0.76 m apart phase-to-phase and ≥ 0.61 m phase-to-ground | Gaps from [1, Table 4.5-5] |
+
 ## Suggested experiments
 
 - Start easy (`--weather none --no-shake --noise 0 --no-blowout`), then add one nuisance at a time.
@@ -208,6 +230,7 @@ Project/
 ├── config.py              # all tunable constants
 ├── main.py                # command-line entry point
 ├── requirements.txt
+├── SOURCE_MAP.md          # sources and checks for the tower, shield-wire, and conductor values
 ├── gallop_sim/
 │   ├── settings.py        # loads/validates config, applies overrides
 │   ├── reference.py       # Orange Book data and empirical relations
@@ -229,6 +252,8 @@ Project/
   deadended spans [1, Sec. 4.3.2]), conductor torsion and torsional/vertical flutter
   galloping [1, Sec. 4.3.1], bundle conductors, multi-span coupling through insulator
   swing, and coupling between phases are not modelled.
+- Only one circuit of the double-circuit tower is simulated; `shield_2` hangs over the
+  empty side. The tower drawing is simplified (cross-arms only where a phase hangs).
 - Wind is uniform along the span (no spanwise gust structure, which in reality
   selects the number of loops [1, Sec. 4.3.5]); aerodynamics are quasi-steady with no
   vortex shedding or aeolian vibration (3–150 Hz, far above a 30 fps camera's band [1, Table 1.3-1]).
@@ -255,3 +280,20 @@ Appendix 1 (Conductor Tables). Works the book cites and that the code relies on 
 - C. J. Pon and D. G. Havard (1994), orbit analysis of 44 galloping films, as presented in [1, Sec. 4.5.4].
 - Houle et al. (1991) and Tsujimoto et al. (1982), conductor swing-out in wind, as presented in [1, Secs. 7.5.5–7.5.7].
 - Morgan and Swift (1964), ice-shedding jump tests, as presented in [1, Sec. 7.4].
+
+[2] ABB Power T&D Company, *Electrical Transmission and Distribution Reference Book*,
+5th ed. Raleigh, NC, 1997. Ch. 17, Fig. 13e (p. 590); Ch. 3, Table 2-A (p. 50).
+
+[3] USDA Rural Utilities Service, Bulletin 1724E-200, *Design Manual for High Voltage
+Transmission Lines* (RD-GD-2015-78). Table 6-1, Fig. 6-3, Secs. 6.d–6.e, Ch. 8 and
+Table 8-3, Table 9-3, App. B.
+
+[4] USDA Rural Utilities Service, Bulletin 1728F-811, *Electric Transmission
+Specifications and Drawings, 115 kV Through 230 kV*, 1999. Introduction, Table 1.
+
+[5] H. H. Farr, *Transmission Line Design Manual*. Denver, CO: U.S. Bureau of
+Reclamation, 1980. Ch. II Sec. 15 (galloping conductors), Ch. III (lightning
+protection), Table 30.
+
+[6] CANA High Voltage, *S1 240 kV Galloping Study Report*, prepared for the Alberta
+Electric System Operator, 2014. Table 5.3 (middle-arm offsets).
