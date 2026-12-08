@@ -1,0 +1,10 @@
+frame,time_s,conductor,event,amplitude_m
+2421,80.7,shield,raise,0.7506
+2539,84.6333,shield_2,raise,0.7527
+2560,85.3333,phase_A,raise,0.7527
+2850,95.0,phase_C,ice_shed,1.3575
+2850,95.0,phase_C,raise,1.3575
+3010,100.3333,shield_2,clear,0.4977
+3013,100.4333,shield,clear,0.4967
+3126,104.2,phase_A,clear,0.4981
+3188,106.2667,phase_C,clear,0.4985

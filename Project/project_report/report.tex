@@ -1,0 +1,239 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% EE 522 project report. Built from the IEEE conference template (version 6/27/2024).
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Spotting Galloping Power Lines with a Camera: Designing the Discrete-Time Filters}
+
+\author{\IEEEauthorblockN{Jon Knapp}
+\IEEEauthorblockA{\textit{Department of Electrical and Computer Engineering} \\
+\textit{Portland State University}\\
+Portland, OR, USA}}
+
+\maketitle
+
+\begin{abstract}
+When ice coats a power line and the wind blows, the line can ``gallop'': it swings up and down in slow waves that can be meters tall. This report asks whether a fixed camera and a chain of discrete-time filters can spot galloping reliably. The chain converts the wire's position in each video frame to meters, removes fast noise and lowers the sample rate, removes the slow sway caused by steady wind, measures the oscillation every 4~s, and raises an alarm above 0.75~m. Two sway filters were compared: a linear-phase FIR filter and a Butterworth IIR filter. On simulated video with known answers, both found all 14 galloping events, and the IIR filter did so about 12~s sooner. The filters removed the sway, but camera shake, which wobbles at the same rates as gallop, passed straight through and was the main source of error.
+\end{abstract}
+
+\begin{IEEEkeywords}
+conductor galloping, FIR filter, IIR filter, bilinear transform, decimation, short-time Fourier transform
+\end{IEEEkeywords}
+
+\section{Introduction}
+Galloping happens when freezing rain leaves a thin, lopsided coat of ice on a power line. The ice turns the round wire into a weak wing, so a steady wind pushes it up and down. Above a certain wind speed the motion feeds itself and grows into slow standing waves with one, two, or three loops between towers (Fig.~\ref{fig:intro}b), at about 0.1--3~Hz and up to several meters tall~\cite{epri2006,denhartog1932}. Galloping wires can touch and short-circuit, and they can damage hardware and towers. Utilities usually find out only after the damage is done.
+
+A camera aimed at the line is a cheap way to watch for it (Fig.~\ref{fig:intro}a), and an IEEE guide already describes how to measure galloping from video~\cite{ieee2828}. What engineers need, though, is not a video but an alarm: ``phase~A is galloping more than 0.75~m.'' Getting from moving pixels to that alarm is a signal processing problem, because three other things also move the wire in the picture:
+\begin{itemize}
+\item \emph{Sway (blowout):} steady wind slowly pushes the whole span sideways.
+\item \emph{Camera shake:} wind also wobbles the camera, moving the whole picture.
+\item \emph{Pixel noise:} small errors in locating a thin wire in each frame.
+\end{itemize}
+
+This project designs and tests filters that separate gallop from these three. Real galloping video with a known ``right answer'' is almost impossible to find, so all tests use a simulator built for this project. It follows the physics in the EPRI ``Orange Book''~\cite{epri2006} and records where every wire really is in every frame, so each result can be graded. The objectives were to (1)~design and verify the filters, comparing FIR and IIR designs for removing sway; (2)~measure the oscillation's frequency and size; (3)~test the alarm; and (4)~find out how much camera shake, which the filters do not try to remove, limits the result.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_intro.pdf}
+\caption{(a) A simulated camera frame; each wire is followed 25\,\% of the way across the span (orange). (b) The three shapes of a galloping span. The tracked point (dot) moves in all of them. Each shape oscillates at a multiple of $f_1 \approx 0.25$~Hz.}
+\label{fig:intro}
+\end{figure}
+
+\section{Methodology and Design}
+Fig.~\ref{fig:chain} shows the processing chain. This section walks through it block by block: what each block must do, why, and how it was designed.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3.0mm,
+  blk/.style={draw, rounded corners=1pt, align=center, minimum height=8mm, inner sep=2pt, text width=13mm},
+  arr/.style={-{Stealth[length=1.6mm]}, thin}]
+\node[blk] (a) {wire position\\in pixels\\(30 Hz)};
+\node[blk, right=of a] (b) {pixels to\\meters};
+\node[blk, right=of b] (c) {low-pass, keep\\every 4th\\sample};
+\node[blk, right=of c] (d) {remove sway\\(high-pass\\FIR or IIR)};
+\node[blk, below=4mm of d] (e) {measure the\\oscillation\\(16 s STFT)};
+\node[blk, left=of e] (f) {frequency,\\loops, size\\every 4 s};
+\node[blk, left=of f] (g) {alarm\\on / off};
+\node[blk, left=of g] (h) {compare with\\the true\\answer};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+\draw[arr] (d)--(e); \draw[arr] (e)--(f); \draw[arr] (f)--(g); \draw[arr] (g)--(h);
+\end{tikzpicture}
+\caption{The processing chain. The top row works sample by sample, at 30~Hz and then 7.5~Hz. The bottom row runs once every 4~s.}
+\label{fig:chain}
+\end{figure}
+
+\subsection{Test Data and Requirements}
+The simulated span is 250~m of Drake aluminum-steel conductor with 6~mm of ice. Its loop shapes oscillate at whole multiples of a base frequency, $f_n = (n/2L)\sqrt{T/\mu} = n f_1$, with $f_1 = 0.252$~Hz~\cite{epri2006}, so a two-loop gallop is at about 0.5~Hz. The camera records 30 frames per second, and one pixel covers about 0.2~m at the line. Four 2-minute tests were made: \emph{S1, clean} (no sway, shake, or weather); \emph{S2, realistic} (snow, fog, shake, and sway, wind rising to 16~m/s); \emph{S3, steps} (gallop stepped up and down through the alarm level); and \emph{S4, ice drop} (like S2, but at 95~s one wire sheds its ice, a big jump that is \emph{not} galloping).
+
+The filters must (1)~leave the gallop band (0.15--3~Hz) almost untouched, within 0.5~dB; (2)~shrink sway below 0.05~Hz at least 100 times (40~dB); (3)~make aliases at least 1000 times weaker (60~dB); and (4)~add little delay. The alarm turns on at 0.75~m and off below 0.5~m, the rule the simulator uses for its true alarms.
+
+\subsection{From Pixels to Meters}
+The camera's calibration says which direction each pixel looks~\cite{ieee2828}. Following that line of sight to the vertical plane the wire hangs in gives the wire's height in meters. Subtracting the resting height leaves the up-and-down motion $x[n]$. Camera shake is deliberately left in.
+
+Fig.~\ref{fig:psd} shows why filters are needed and where their edges go. The simulator knows each part of the signal separately, so the figure shows how much of each part lives at each frequency. Sway lives below about 0.05~Hz, so a high-pass filter can remove it. Pixel noise spreads up to 15~Hz, so a low-pass filter can remove everything above 3~Hz. Camera shake, however, sits right on top of the gallop band, an early warning of the main result.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_input_psd.pdf}
+\caption{How much of each part of the measured signal lives at each frequency (S2). The filters keep the white band and remove the shaded bands. Dotted: one-, two-, and three-loop frequencies.}
+\label{fig:psd}
+\end{figure}
+
+\subsection{Step 1: Low-Pass Filter and Decimation}
+Gallop is slower than 3~Hz, but the video gives 30 samples per second. Keeping only every fourth sample (\emph{decimation} to 7.5~Hz) makes every later step four times cheaper. This is safe only if nothing faster than half the new rate (3.75~Hz) is left; anything faster ``folds'' down and pretends to be slower motion (\emph{aliasing})~\cite{oppenheim2010}. A low-pass (\emph{anti-alias}) filter therefore comes first. Folding happens around 3.75~Hz, so 4.5~Hz folds to 3.0~Hz, the top of the gallop band, and 3.75--4.5~Hz folds into the unused 3.0--3.75~Hz. The filter only has to be fully closed by 4.5~Hz, which allows fewer taps.
+
+It is an FIR filter designed by the Kaiser window method~\cite{kaiser1974,oppenheim2010}: start from the ideal ``brick-wall'' response (a sinc) and taper it with a Kaiser window. The window's shape $\beta$ and length $N$ follow from the attenuation $A$ and transition width $\Delta\omega$:
+\begin{equation}
+\beta = 0.1102(A - 8.7),\qquad N = \left\lceil\frac{A - 7.95}{2.285\,\Delta\omega}\right\rceil + 1.
+\label{eq:kaiser}
+\end{equation}
+For $A = 60$~dB and a 1.5~Hz transition, $\beta = 5.65$ and $N = 75$. Computing only the kept samples (\emph{polyphase} form~\cite{crochiere1983}) saves three quarters of the work.
+
+\subsection{Step 2: Removing the Sway, Two Ways}
+Sway is slower than gallop, so a high-pass filter separates them. Its edges are tied to the span: block below $0.2f_1$ (0.05~Hz), pass above $0.6f_1$ (0.15~Hz), so even one-loop gallop sits safely in the passband. Two filter types were designed to this specification (Table~\ref{tab:filters}, Fig.~\ref{fig:filters}).
+
+\emph{Kaiser FIR filter.} An FIR filter is a weighted average of the last $N$ samples. Symmetric weights (Fig.~\ref{fig:filters}e) give \emph{linear phase}: every frequency is delayed equally, so the waveform keeps its shape. The cost is a delay of half the length, 12.1~s. Equation~(\ref{eq:kaiser}) suggested $N = 169$, but that design reached only 31.5~dB, because Kaiser's formulas are estimates, so it was lengthened until it met the specification ($N = 183$).
+
+\emph{Butterworth IIR filter.} An IIR filter feeds its output back, so a few coefficients make a sharp filter. A Butterworth design (flattest passband) was built from an analog prototype with the bilinear transform $s = 2f_s(z-1)/(z+1)$~\cite{oppenheim2010}, which squeezes the analog frequency axis onto the unit circle. The band edges were therefore first ``pre-warped'' with $\Omega = 2f_s\tan(\pi f/f_s)$. The smallest order meeting the specification is
+\begin{equation}
+N \ge \frac{\log_{10}\left[(10^{A_s/10}-1)/(10^{A_p/10}-1)\right]}{2\log_{10}(\Omega_p/\Omega_s)} = 5.14,
+\end{equation}
+so $N = 6$. Its six zeros sit at $z = 1$, blocking DC, and its six poles lie inside the unit circle (largest radius 0.973), so it is stable (Fig.~\ref{fig:filters}f). It runs as three second-order sections (Table~\ref{tab:sos}), which is numerically safer than one sixth-order equation. Its delay is short (1.4~s at $f_1$, 0.3~s at $2f_1$) but varies with frequency: its phase is nonlinear (Fig.~\ref{fig:filters}c,~d).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_filters.pdf}
+\caption{The three filters. A curve that stays out of the grey areas meets the specification. (a) Low-pass filter. (b) Both sway filters pass the gallop band (dotted lines) and block the sway. (c) Phase: straight for FIR, curved for IIR. (d) Group delay, the time each frequency is held back. (e) Impulse responses; the FIR filter is symmetric. (f) IIR poles and zeros near $z = 1$: all poles are inside the unit circle, so it is stable.}
+\label{fig:filters}
+\end{figure*}
+
+\begin{table}[t]
+\caption{What Each Filter Must Do, and What It Achieved}
+\label{tab:filters}
+\centering
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llll@{}}
+\hline
+ & \textbf{Low-pass FIR} & \textbf{Sway FIR} & \textbf{Sway IIR} \\
+\hline
+Job & stop aliasing & remove sway & remove sway \\
+Sample rate & 30 Hz & 7.5 Hz & 7.5 Hz \\
+Must pass & 0--3.0 Hz & $\ge$0.151 Hz, $\le$0.5 dB & same \\
+Must block & $\ge$4.5 Hz, 60 dB & $\le$0.050 Hz, 40 dB & same \\
+Method & Kaiser, $\beta$ = 5.65 & Kaiser, $\beta$ = 3.75 & Butterworth \\
+Size & 75 taps & 183 taps & 6 poles \\
+Delay & 1.23 s & 12.13 s & 1.38 s at $f_1$ \\
+Achieved & 60.4 dB & 40.1 dB, 0.06 dB & 48.2 dB, 0.50 dB \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{IIR Filter Coefficients (Three Second-Order Sections), $H_k(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{1 + a_1 z^{-1} + a_2 z^{-2}}$}
+\label{tab:sos}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}crrrrr@{}}
+\hline
+\textbf{Section} & $b_0$ & $b_1$ & $b_2$ & $a_1$ & $a_2$ \\
+\hline
+1 & 0.81429 & $-$1.62859 & 0.81429 & $-$1.80388 & 0.81412 \\
+2 & 1 & $-$2 & 1 & $-$1.84995 & 0.86045 \\
+3 & 1 & $-$2 & 1 & $-$1.93557 & 0.94656 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Step 3: Measuring the Oscillation}
+Every 4~s, the estimator takes the last 16~s of filtered signal and asks how fast and how big the strongest oscillation is. It tapers the block with a Hann window, which limits leakage between nearby frequencies~\cite{harris1978}, and takes a 512-point FFT; repeated every 4~s, this is a short-time Fourier transform (STFT). The tallest peak between $0.6f_1$ and $3.5f_1$ gives the frequency $\hat f$, refined between FFT bins by fitting a parabola through the peak and its neighbors~\cite{smith2011}. The size is read at exactly that frequency, $\hat A = 2|X(\hat f)|/\sum w[n]$, which avoids underestimating by up to 15\,\% between bins. Rounding $\hat f/f_1$ gives the number of loops $\hat n$, and dividing $\hat A$ by the loop shape at the tracked point, $|\sin(\hat n\pi \cdot 0.25)|$, gives the wire's motion. A 16~s window separates frequencies 0.25~Hz apart, the loop spacing; 8 and 32~s windows were also tested.
+
+\subsection{Step 4: The Alarm}
+The alarm works like a thermostat: on at 0.75~m, off only below 0.5~m. The gap (\emph{hysteresis}) stops it from flickering when the amplitude hovers near the threshold.
+
+\subsection{Edge Effects}
+Filters need time to fill up at the start of a recording. All filters start from zero, and subtracting the resting height first makes the input start near zero too, avoiding a start-up jolt. No estimate or alarm is made until the filters settle: 26.7~s for the FIR path (both filters full) and 22.7~s for the IIR path (step response under 1\,\%). Only complete 16~s windows are used. Outputs are shifted back by the filter delay for comparison with the truth, but alarm times are not, so delay counts against the detector. An alarm that would come after the clip ends counts as missed. All hand-coded filtering was checked against \texttt{scipy.signal} in 21 automated tests.
+
+\section{Results}
+
+\subsection{Do the Filters Meet Their Specifications?}
+Yes (Table~\ref{tab:filters}). The strongest alias that can fold into the gallop band is 60.4~dB (about 1000 times) weaker than the original.
+
+\subsection{What the Filters Do to the Signal}
+Fig.~\ref{fig:time} shows the realistic case, S2, before and after filtering. The sway is gone: its error dropped from 0.091 to 0.013~m. Camera shake barely changed, from 0.298 to 0.277~m, so 93\,\% got through. Without shake (S1) the output matched the truth with a signal-to-noise ratio of 27~dB; with shake (S2), only 7~dB.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_time_io.pdf}
+\caption{Scenario S2, phase~A. (a) Before filtering: gallop (blue) plus sway, shake, and noise (grey). (b) After filtering: the sway is gone, but shake remains, so the output (blue) still differs from the filtered truth (black).}
+\label{fig:time}
+\end{figure}
+
+\subsection{Does the Alarm Work?}
+Yes (Table~\ref{tab:results}, Fig.~\ref{fig:alerts}). All 14 true galloping alarms were detected on both paths, and the IIR path raised them about 12~s sooner with the same accuracy. Without shake, the frequency was within 0.5~mHz and the loop count always right. With shake, the size error tripled, and with no gallop the estimate still reached 0.53~m, not far below the 0.75~m alarm level. The only false alarms came from the ice drop in S4 (Fig.~\ref{fig:alerts}b).
+
+Window length mattered. With 8~s windows, shake pushed the estimate to 0.85~m and caused 11 false alarms on the FIR path; one shake burst set off all five wires at once. With 32~s windows there were no false alarms, but alarms came about 10~s later and 2--3 of 14 were missed. The 16~s window was the best balance.
+
+\begin{table}[t]
+\caption{Alarm Results With the 16~s Window (All Five Wires)}
+\label{tab:results}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccc@{}}
+\hline
+\textbf{Test} & \textbf{Sway filter} & \textbf{Detected} & \textbf{Mean delay} & \textbf{False} & \textbf{Size error} \\
+ & & & (s) & \textbf{alarms} & RMS (m) \\
+\hline
+S1 clean & FIR & 3 of 3 & 23.0 & 0 & 0.029 \\
+         & IIR & 3 of 3 & 11.0 & 0 & 0.029 \\
+S2 realistic & FIR & 3 of 3 & 24.3 & 0 & 0.090 \\
+             & IIR & 3 of 3 & 12.3 & 0 & 0.082 \\
+S3 steps & FIR & 5 of 5 & 26.4 & 0 & 0.200 \\
+         & IIR & 5 of 5 & 15.2 & 0 & 0.203 \\
+S4 ice drop & FIR & 3 of 3 & 24.3 & 1 & 0.103 \\
+            & IIR & 3 of 3 & 12.3 & 1 & 0.091 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_alerts.pdf}
+\caption{The alarm at work. Black: true size of the motion; dots: estimates when available; bars: alarm on. (a) Real gallop: both detectors alarm, IIR first. (b) Ice drop: the ringing looks like gallop, causing a false alarm.}
+\label{fig:alerts}
+\end{figure}
+
+\section{Discussion}
+\emph{Why does shake get through?} Because it wobbles at the same rates as gallop: much of its energy lies between 0.1 and 3~Hz (Fig.~\ref{fig:psd}). A filter can only separate signals that live at different frequencies, so any filter that keeps gallop keeps this shake. Theory predicts 85\,\% survives; 93\,\% was measured. Worse, shake grows with wind, just when galloping starts. Because shake moves the whole picture, every wire moves the same way at once, so subtracting the motion all wires and towers share, or stabilizing the image, is the natural next step. A better filter would not fix it.
+
+\emph{FIR or IIR?} For alarms, the IIR filter wins. Linear phase keeps the waveform's shape, but the alarm needs only the oscillation's size, which phase does not change. The IIR filter met the same specification with 6 poles instead of 183 taps and alarmed 12~s sooner. The FIR filter remains right when the motion's shape matters.
+
+\emph{Surprises.} After the ice drops, the wire rings at a frequency inside the gallop band, so the estimator cannot tell it from galloping; a check for motion that is dying away would be needed. In S3 the size was 0.15~m low even without noise, because the simulator adds up all loop shapes while the estimator measures only the strongest. And Kaiser's formula came up 14 taps short, a reminder to measure every design.
+
+\emph{Limitations.} All data are simulated, with idealized wind and wire shapes, and wire positions came from the simulator plus noise rather than from a real wire detector.
+
+\section{Conclusion}
+A camera and standard discrete-time filters can spot galloping power lines. In four simulated tests every galloping event was detected, and the IIR sway filter did it about 12~s faster than the FIR filter. The filters removed what they were designed to remove, but not camera shake, which wobbles at the same rates as gallop. A practical system needs a steady or stabilized camera, and a check that tells falling ice from galloping.
+
+\begin{thebibliography}{00}
+\bibitem{epri2006} EPRI, \textit{EPRI Transmission Line Reference Book: Wind-Induced Conductor Motion}, 2nd ed. Palo Alto, CA, USA: Electric Power Research Institute, 2006.
+\bibitem{denhartog1932} J. P. Den Hartog, ``Transmission line vibration due to sleet,'' \textit{Trans. AIEE}, vol. 51, no. 4, pp. 1074--1076, Dec. 1932.
+\bibitem{ieee2828} \textit{IEEE Guide for Measuring Method of Overhead Power Transmission Line Galloping Based on Monocular Video}, IEEE Std 2828-2021, 2021.
+\bibitem{oppenheim2010} A. V. Oppenheim and R. W. Schafer, \textit{Discrete-Time Signal Processing}, 3rd ed. Upper Saddle River, NJ, USA: Pearson, 2010.
+\bibitem{kaiser1974} J. F. Kaiser, ``Nonrecursive digital filter design using the $I_0$-sinh window function,'' in \textit{Proc. IEEE Int. Symp. Circuits Syst.}, 1974, pp. 20--23.
+\bibitem{crochiere1983} R. E. Crochiere and L. R. Rabiner, \textit{Multirate Digital Signal Processing}. Englewood Cliffs, NJ, USA: Prentice-Hall, 1983.
+\bibitem{harris1978} F. J. Harris, ``On the use of windows for harmonic analysis with the discrete Fourier transform,'' \textit{Proc. IEEE}, vol. 66, no. 1, pp. 51--83, Jan. 1978.
+\bibitem{smith2011} J. O. Smith, \textit{Spectral Audio Signal Processing}. Stanford, CA, USA: W3K Publishing, 2011.
+\bibitem{welch1967} P. D. Welch, ``The use of fast Fourier transform for the estimation of power spectra: A method based on time averaging over short, modified periodograms,'' \textit{IEEE Trans. Audio Electroacoust.}, vol. AU-15, no. 2, pp. 70--73, Jun. 1967.
+\end{thebibliography}
+
+\end{document}

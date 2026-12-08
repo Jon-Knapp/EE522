@@ -220,3 +220,5 @@ __marimo__/
 *.npz
 *.mp4
 *.zip
+
+test_runs/*/video.mp4

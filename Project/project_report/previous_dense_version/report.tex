@@ -1,0 +1,215 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% EE 522 project report. Built from the IEEE conference template (version 6/27/2024).
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Discrete-Time Monitoring of Transmission-Line Conductor Gallop from Video: Filter Design and the Camera-Shake Limit}
+
+\author{\IEEEauthorblockN{Jon Knapp}
+\IEEEauthorblockA{\textit{Department of Electrical and Computer Engineering} \\
+\textit{Portland State University}\\
+Portland, OR, USA}}
+
+\maketitle
+
+\begin{abstract}
+Galloping of iced overhead conductors is a large, low-frequency (0.08--3~Hz) oscillation that can cause flashovers and structural damage. A fixed camera can watch a span cheaply, but turning a 30~frame/s pixel track into a trustworthy alert is a discrete-time signal processing problem. This project designs and evaluates that chain: camera back-projection to meters, a Kaiser-window anti-alias filter with polyphase decimation by four, a blowout-rejection high-pass filter with band edges set from the span's one-loop frequency (designed both as a 183-tap linear-phase FIR filter and as a sixth-order Butterworth IIR filter by the bilinear transform), and a short-time Fourier transform (STFT) estimator of frequency, mode, and amplitude that drives a hysteresis alarm. On four physics-based synthetic video scenarios with exact ground truth, all 14 true gallop alerts were detected, with mean delays of 23--26~s (FIR) and 11--15~s (IIR). Blowout error fell from 0.091 to 0.013~m RMS, but camera shake shares the gallop band and 93\,\% of it passed through, lowering the signal-to-noise ratio from 27 to 7~dB. Camera shake, not filter design, limits this approach.
+\end{abstract}
+
+\begin{IEEEkeywords}
+conductor galloping, FIR filter, IIR filter, bilinear transform, decimation, short-time Fourier transform
+\end{IEEEkeywords}
+
+\section{Introduction}
+Galloping is a self-excited oscillation of overhead conductors that carry thin, asymmetric ice. When the iced section meets the Den Hartog criterion, the wind adds negative damping, and above a critical wind speed the conductor settles into a standing wave of one to three loops per span at 0.08--3~Hz, with peak-to-peak amplitudes of up to several hundred diameters~\cite{epri2006,denhartog1932}. It causes flashovers, damaged hardware, and tower failures, and utilities usually learn of it after the damage is done.
+
+A fixed camera is an inexpensive, non-contact sensor, and IEEE Std 2828 describes how to measure galloping from monocular video~\cite{ieee2828}. The useful output is an alert when gallop exceeds a threshold, so engineers can act. Between pixels and alert lie classic discrete-time problems: the sampling rate, rejecting the slow ``blowout'' swing of the span in the wind, and estimating frequency and amplitude from short records with little delay.
+
+The objectives were to (1)~design and verify the chain's filters, comparing linear-phase FIR and IIR blowout filters; (2)~estimate gallop frequency, mode, and amplitude by windowed spectral analysis; (3)~score detection, delay, and false alarms against ground truth; and (4)~measure how much camera shake, which the chain deliberately leaves in, limits performance. Real gallop video with ground truth is essentially unavailable, so the chain was applied to video from a physics-based simulator built for this work. It follows the EPRI ``Orange Book''~\cite{epri2006} for conductor properties, aerodynamics, orbit shape, blowout, and ice shedding, and logs every conductor's true motion.
+
+\section{Methodology and Design}
+
+\subsection{Application, Data, and Requirements}
+The span is 250~m of Drake ACSR at 35~kN with 6~mm of ice. Each loop count $n$ is a taut-string mode at $f_n = (n/2L)\sqrt{T/\mu} = n f_1$, with $f_1 = 0.252$~Hz~\cite{epri2006}. A 1280$\times$720, 30~frame/s camera 215~m from the span gives 0.215~m per pixel. Five conductors (two shield wires, three phases) are tracked at 25\,\% of the span, the antinode of the dominant two-loop mode. Four 120~s scenarios were rendered: S1, no shake, weather, or blowout; S2, defaults (snow, fog, shake, blowout, wind ramp to 16~m/s); S3, scripted amplitude steps through the alert level; and S4, S2 plus an ice-shedding jump on phase~C at 95~s. The requirements were: pass $0.6f_1$--3~Hz with $\le$0.5~dB ripple; reject blowout ($\le 0.2f_1$) by $\ge$40~dB; keep aliases $\ge$60~dB down; alert at 0.75~m amplitude and clear below 0.5~m, the rule that produces the simulator's labels; and keep delay low.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3.2mm,
+  blk/.style={draw, rounded corners=1pt, align=center, minimum height=7mm, inner sep=2pt, text width=12.5mm},
+  arr/.style={-{Stealth[length=1.6mm]}, thin}]
+\node[blk] (a) {pixel track\\$(u,v)$, 30 Hz};
+\node[blk, right=of a] (b) {back-project\\to meters};
+\node[blk, right=of b] (c) {anti-alias\\FIR, $\downarrow$4};
+\node[blk, right=of c] (d) {blowout HP\\FIR or IIR};
+\node[blk, below=4mm of d] (e) {16 s STFT\\peak};
+\node[blk, left=of e] (f) {$\hat f$, $\hat n$, $\hat A$\\every 4 s};
+\node[blk, left=of f] (g) {hysteresis\\alarm};
+\node[blk, left=of g] (h) {score vs.\\ground truth};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d);
+\draw[arr] (d)--(e); \draw[arr] (e)--(f); \draw[arr] (f)--(g); \draw[arr] (g)--(h);
+\end{tikzpicture}
+\caption{Processing chain. The top row produces $x[n]$ at 30~Hz and the filtered $y[m]$ at 7.5~Hz; the bottom row runs once per STFT frame.}
+\label{fig:chain}
+\end{figure}
+
+\subsection{Measurement Model}
+Each pixel $(u,v)$ defines a ray $\mathbf{d} = R^{\mathsf T}K^{-1}[u,v,1]^{\mathsf T}$ from the camera center $\mathbf{c} = -R^{\mathsf T}\mathbf{t}$, where $K$, $R$, and $\mathbf{t}$ are the calibration. Intersecting the ray with the conductor's vertical plane $y = y_0$ gives the height $z = c_z + d_z(y_0 - c_y)/d_y$~\cite{ieee2828}. Subtracting the median height of the first 10~s gives $x[n]$. Localization error is modeled as 0.25~px white noise. Camera shake is \emph{not} removed, which tests how far temporal filtering alone can go. For analysis only, the ground truth was used to split the measurement error into shake, blowout/geometry, and noise. Their spectra (Fig.~\ref{fig:psd}) justify every band edge: blowout lies below about 0.05~Hz, gallop sits at $f_1$, $2f_1$, and $3f_1$, and shake spreads across the whole band.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_input_psd.pdf}
+\caption{Welch PSD of the parts of the input (S2, phase~A). Shaded: blowout stopband, high-pass transition (0.05--0.15~Hz), and anti-alias transition and stopband. Dashed: Nyquist frequency after decimation.}
+\label{fig:psd}
+\end{figure}
+
+\subsection{Anti-Alias Filter and Decimation}
+Gallop ends near 3~Hz, so the signal is decimated by $M = 4$ to 7.5~Hz, which cuts the cost of every later stage by four. After decimation, frequencies fold about multiples of 3.75~Hz, so only content above $7.5 - 3.0 = 4.5$~Hz lands on the 0--3~Hz band. Content between 3.75 and 4.5~Hz lands on the unused 3.0--3.75~Hz band. The stopband edge was therefore placed at 4.5~Hz, doubling the allowed transition width. A Kaiser window trades sidelobe level against main-lobe width in closed form~\cite{kaiser1974,oppenheim2010}:
+\begin{equation}
+\beta = 0.1102(A - 8.7),\qquad N = \left\lceil\frac{A - 7.95}{2.285\,\Delta\omega}\right\rceil + 1.
+\label{eq:kaiser}
+\end{equation}
+With $A = 60$~dB and $\Delta\omega = 2\pi(1.5)/30$, this gives $\beta = 5.65$ and $N = 75$ (type~I), with the windowed sinc cut off at 3.75~Hz. The filter and downsampler were implemented in polyphase form, $y[m] = \sum_{p=0}^{3}\sum_l h[4l+p]\,x[4(m-l)-p]$, so only the kept samples are computed~\cite{crochiere1983}.
+
+\subsection{Blowout-Rejection High-Pass Filter}
+Blowout follows the mean wind over tens of seconds, while the lowest gallop mode is at $f_1$. The edges were set from the physics: stopband $\le 0.2f_1 = 0.050$~Hz at 40~dB, passband $\ge 0.6f_1 = 0.151$~Hz with 0.5~dB ripple. Two designs meet the same specification (Fig.~\ref{fig:filters}, Table~\ref{tab:filters}).
+
+\emph{Kaiser FIR.} Equation~(\ref{eq:kaiser}) gives $N = 169$, but the measured stopband attenuation of that design was only 31.5~dB, because the formulas are empirical. Each design was therefore measured on a dense grid and redesigned with 1~dB more target attenuation until it met the specification, ending at $N = 183$ and $\beta = 3.75$. The taps are symmetric, so the filter has exactly linear phase and a constant delay of $(N-1)/2 = 91$ samples (12.13~s); all 183 taps are generated by the project code from these parameters.
+
+\emph{Butterworth IIR.} The bilinear transform $s = 2f_s(z-1)/(z+1)$ warps frequency, so both edges were pre-warped, $\Omega = 2f_s\tan(\pi f/f_s)$~\cite{oppenheim2010}. The minimum order is
+\begin{equation}
+N \ge \frac{\log_{10}\left[(10^{A_s/10}-1)/(10^{A_p/10}-1)\right]}{2\log_{10}(\Omega_p/\Omega_s)},
+\end{equation}
+which equals 5.14 here, so $N = 6$. The analog cutoff gives exactly 0.5~dB loss at the passband edge ($\Omega_c = 0.798$~rad/s, $f_c = 0.127$~Hz). The prototype poles were mapped by $s \to \Omega_c/s$ and then by the bilinear transform, which sends the six zeros at $s = 0$ to $z = 1$ (blocking DC). They were grouped into three biquads (Table~\ref{tab:sos}) to avoid the coefficient sensitivity of a direct sixth-order form. All poles lie inside the unit circle (largest radius 0.973), so the filter is stable. Its group delay is 1.38, 0.32, and 0.14~s at $f_1$, $2f_1$, and $3f_1$, far below the FIR delay, at the cost of nonlinear phase.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_filters.pdf}
+\caption{Filter characterization. (a) Anti-alias magnitude with stopband mask. (b) High-pass magnitudes against the specification mask. (c) Unwrapped phase: linear for the FIR filter (top), nonlinear for the IIR filter (bottom). (d) Group delay. (e) Impulse responses; the FIR filter is symmetric about $n = 91$. (f) IIR pole-zero diagram near $z = 1$. Dotted lines mark $f_1$, $2f_1$, and $3f_1$.}
+\label{fig:filters}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Filter Specifications and Verified Designs}
+\label{tab:filters}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll@{}}
+\hline
+ & \textbf{Anti-alias FIR} & \textbf{High-pass FIR} & \textbf{High-pass IIR} \\
+\hline
+Rate & 30 Hz & 7.5 Hz & 7.5 Hz \\
+Pass / stop & $\le$3.0 / $\ge$4.5 Hz & $\ge$0.151 / $\le$0.050 Hz & same \\
+Spec & 60 dB stop & 40 dB, 0.5 dB ripple & same \\
+Design & Kaiser, $\beta$ = 5.65 & Kaiser, $\beta$ = 3.75 & Butterworth \\
+Size & $N$ = 75 & $N$ = 183 & order 6, 3 biquads \\
+Delay & 1.23 s & 12.13 s & 1.38 / 0.32 / 0.14 s \\
+Measured & 60.4 dB, $\pm$0.01 dB & 40.1 dB, 0.06 dB & 48.2 dB, 0.50 dB \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Butterworth High-Pass Biquads, $H_k(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{1 + a_1 z^{-1} + a_2 z^{-2}}$}
+\label{tab:sos}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}crrrrr@{}}
+\hline
+\textbf{Section} & $b_0$ & $b_1$ & $b_2$ & $a_1$ & $a_2$ \\
+\hline
+1 & 0.81429 & $-$1.62859 & 0.81429 & $-$1.80388 & 0.81412 \\
+2 & 1 & $-$2 & 1 & $-$1.84995 & 0.86045 \\
+3 & 1 & $-$2 & 1 & $-$1.93557 & 0.94656 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Spectral Estimation and Alerting}
+Every 4~s, the last 16~s (120 samples) of the high-passed signal are multiplied by a Hann window, whose $-31$~dB sidelobes limit leakage between modes~\cite{harris1978}, and zero-padded to a 512-point FFT. The strongest peak in $[0.6f_1, 3.5f_1]$ is refined by fitting a parabola to the log-magnitude of the peak bin $b$ and its neighbors $a$ and $c$, giving the bin offset $p = \tfrac12(a-c)/(a-2b+c)$~\cite{smith2011}. The amplitude $\hat A = 2|X(\hat f)|/\sum w[n]$ is read from the windowed DTFT at the refined frequency, which removes scalloping loss (up to 15\,\% at the nearest bin). The loop count is $\hat n = \mathrm{round}(\hat f/f_1)$, and the conductor amplitude is $\hat A/|\sin(\hat n\pi x_0)|$ with $x_0 = 0.25$. The 16~s window has a main lobe of $4/T = 0.25$~Hz, equal to the mode spacing; 8 and 32~s windows were also tested. The alarm uses the ground truth's hysteresis rule. Smoothed spectra use Welch's method~\cite{welch1967}.
+
+\subsection{Edge Effects}
+All filters start from zero initial conditions. Subtracting the rest height first makes the high-pass input start near zero, which avoids a large step transient. No estimate or alert is made until the filters have settled: for the FIR path, until both delay lines are full (26.7~s); for the IIR path, until its step response stays below 1\,\% (22.7~s). Only complete STFT windows are used. For comparison with the truth, outputs are shifted back by the path delay (exact for the FIR filter; the group delay at $2f_1$ for the IIR filter). Alert times stay on the wall clock, so all delays count against the detector, and an alert that would be raised after the 120~s record ends counts as missed.
+
+\subsection{Verification and Scoring}
+Filtering, polyphase decimation, the biquad cascade, the bilinear design, and the Welch PSD were written directly and checked against \texttt{scipy.signal} in 21 unit tests. Frequency and mode were scored where the true amplitude was $\ge$0.25~m; alerts were matched by episode with 30~s of grace, and the ice-shedding alert counts as \emph{not} gallop. An ``oracle'' run of the same chain on the true displacement separates estimator error from measurement noise.
+
+\section{Results}
+
+\subsection{Filter Performance}
+All three filters meet their specifications when measured (Table~\ref{tab:filters}), and the worst alias that folds into 0--3~Hz is 60.4~dB down. On the S2 measurement (Fig.~\ref{fig:time}), the high-pass filters cut the blowout and geometry error from 0.091 to 0.013~m RMS. Camera-shake error went only from 0.298 to 0.277~m RMS, so 93\,\% survived. During peak gallop (80--100~s), the signal-to-noise ratio after the chain was 27.0~dB in S1 but 7.1~dB (FIR) and 6.9~dB (IIR) in S2, where shake contributed 0.257 of the 0.262~m total error.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_time_io.pdf}
+\caption{Time-domain input and output, S2, phase~A. (a) Measured $x[n]$ and the true gallop. (b) FIR-path output and the same chain applied to the truth.}
+\label{fig:time}
+\end{figure}
+
+\subsection{Estimation and Alerting}
+Every one of the 14 true gallop alerts was detected on both paths (Table~\ref{tab:results}). Conductors that never reached the alert level raised no alerts, with one exception: in S4, the ring-down after phase~C sheds its ice raised an alert on both paths (Fig.~\ref{fig:alerts}b). Without shake, frequency error was 0.5~mHz RMS and the mode was always correct. Shake raised the amplitude error from 0.029 to 0.090~m RMS and lifted the largest no-gallop estimate from 0.18 to 0.53~m, against the 0.75~m threshold. The IIR path alerted about 12~s sooner than the FIR path with the same accuracy. In S3, which scripts all three modes, amplitude was biased low by 0.15~m, even in the noiseless oracle.
+
+Pooled over all runs, 8~s windows (main lobe 0.5~Hz) could not separate adjacent modes, and their noise floor reached 0.85~m, causing 11 false alarms on the FIR path; in S2, one shake burst at 56~s triggered all five conductors at once. The 32~s windows had the lowest floor (0.40~m) but a mean delay of 34~s (FIR), and they missed 2--3 of 14 alerts: either a short peak averaged over 32~s stayed just below 0.75~m, or the alert would have come after the record ended. The 16~s window was the best balance.
+
+\begin{table}[t]
+\caption{Detection and Estimation Results, 16~s Window}
+\label{tab:results}
+\centering
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}llcccccc@{}}
+\hline
+\textbf{Run} & \textbf{Path} & \textbf{Det.} & \textbf{Delay} & \textbf{FA} & \textbf{Mode} & \textbf{Amp. err.} & \textbf{No-gallop} \\
+ & & & (s) & & (\%) & RMS (m) & max (m) \\
+\hline
+S1 & FIR & 3/3 & 23.0 & 0 & 100 & 0.029 & 0.18 \\
+   & IIR & 3/3 & 11.0 & 0 & 100 & 0.029 & 0.23 \\
+S2 & FIR & 3/3 & 24.3 & 0 & 96 & 0.090 & 0.53 \\
+   & IIR & 3/3 & 12.3 & 0 & 97 & 0.082 & 0.52 \\
+S3 & FIR & 5/5 & 26.4 & 0 & 100 & 0.200 & -- \\
+   & IIR & 5/5 & 15.2 & 0 & 100 & 0.203 & 0.24 \\
+S4 & FIR & 3/3 & 24.3 & 1 & 96 & 0.103 & 0.53 \\
+   & IIR & 3/3 & 12.3 & 1 & 95 & 0.091 & 0.52 \\
+\hline
+\multicolumn{8}{@{}l@{}}{\footnotesize Det.: true alerts detected; FA: false alarms; delay: mean wall-clock delay.}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_alerts.pdf}
+\caption{Amplitude estimates, plotted when each becomes available, and the true amplitude. Bars: detector alerts. Dashed: 0.75~m raise; dotted: 0.5~m clear.}
+\label{fig:alerts}
+\end{figure}
+
+\section{Discussion}
+The filters did their job: blowout fell sevenfold, aliases are 60~dB down, and without shake the chain reproduced the truth to within localization noise. The surprise was how little the same filters did to camera shake. The simulated shake is a first-order random process with a 0.32~Hz corner, inside the galloping band; passing its spectrum through the chain's responses predicts that 85\,\% of its RMS survives, and 93\,\% was measured. Any linear time-invariant filter that keeps the gallop keeps the shake, and shake grows with wind, exactly when gallop starts. Because shake moves the whole image, it hits every conductor at once, so rejecting motion common to all wires and towers, or stabilizing the image, is the most promising next step, not a better temporal filter.
+
+For alerting, the IIR filter won. Linear phase preserves the waveform, but the alarm depends only on amplitude, and the narrowband estimate is insensitive to phase distortion. The IIR filter met the same magnitude specification with six poles instead of 183 taps and cut the delay by about 12~s. The FIR filter remains preferable when the waveform itself matters, for example for orbit shape.
+
+Two further surprises have clear causes. The ice-shedding ring-down is a genuine oscillation in the galloping band, so a detector that uses only spectral amplitude cannot reject it; a test on envelope decay or on the jump in static height is needed. The S3 bias comes from definitions, not noise: the simulator's amplitude sums every mode's envelope, while the estimator reports the dominant mode. Kaiser's formula also under-sized the FIR high-pass by 14 taps, so every design was verified by measurement. The main limitation is that all data are synthetic. The simulator assumes uniform wind and taut-string mode shapes, and its pixel tracks came from ground truth plus noise rather than from a wire detector.
+
+\section{Conclusion}
+A complete discrete-time chain for camera-based gallop monitoring was designed, verified, and scored. It comprises a 75-tap Kaiser anti-alias filter with polyphase decimation, a blowout high-pass filter designed as a 183-tap linear-phase FIR filter and as a sixth-order bilinear-transform Butterworth filter, and a 16~s Hann STFT estimator driving a hysteresis alarm. Every true gallop alert was detected, and the IIR path detected them about 12~s sooner at equal accuracy. Camera shake overlaps the galloping band, passed almost unattenuated, and set the noise floor. Practical systems therefore need image stabilization or common-mode rejection before temporal filtering, plus logic that separates ice-shedding transients from gallop.
+
+\begin{thebibliography}{00}
+\bibitem{epri2006} EPRI, \textit{EPRI Transmission Line Reference Book: Wind-Induced Conductor Motion}, 2nd ed. Palo Alto, CA, USA: Electric Power Research Institute, 2006.
+\bibitem{denhartog1932} J. P. Den Hartog, ``Transmission line vibration due to sleet,'' \textit{Trans. AIEE}, vol. 51, no. 4, pp. 1074--1076, Dec. 1932.
+\bibitem{ieee2828} \textit{IEEE Guide for Measuring Method of Overhead Power Transmission Line Galloping Based on Monocular Video}, IEEE Std 2828-2021, 2021.
+\bibitem{oppenheim2010} A. V. Oppenheim and R. W. Schafer, \textit{Discrete-Time Signal Processing}, 3rd ed. Upper Saddle River, NJ, USA: Pearson, 2010.
+\bibitem{kaiser1974} J. F. Kaiser, ``Nonrecursive digital filter design using the $I_0$-sinh window function,'' in \textit{Proc. IEEE Int. Symp. Circuits Syst.}, 1974, pp. 20--23.
+\bibitem{crochiere1983} R. E. Crochiere and L. R. Rabiner, \textit{Multirate Digital Signal Processing}. Englewood Cliffs, NJ, USA: Prentice-Hall, 1983.
+\bibitem{harris1978} F. J. Harris, ``On the use of windows for harmonic analysis with the discrete Fourier transform,'' \textit{Proc. IEEE}, vol. 66, no. 1, pp. 51--83, Jan. 1978.
+\bibitem{smith2011} J. O. Smith, \textit{Spectral Audio Signal Processing}. Stanford, CA, USA: W3K Publishing, 2011.
+\bibitem{welch1967} P. D. Welch, ``The use of fast Fourier transform for the estimation of power spectra: A method based on time averaging over short, modified periodograms,'' \textit{IEEE Trans. Audio Electroacoust.}, vol. AU-15, no. 2, pp. 70--73, Jun. 1967.
+\end{thebibliography}
+
+\end{document}

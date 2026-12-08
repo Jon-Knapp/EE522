@@ -1,0 +1,207 @@
+{
+  "conductor": "phase_A",
+  "station": "x025",
+  "f1_hz": 0.2518437268766567,
+  "metres_per_px": 0.21508298395166392,
+  "antialias": {
+    "numtaps": 75,
+    "formula_numtaps": 75,
+    "beta": 5.65326,
+    "cutoff_hz": 3.75,
+    "delay_s": 1.2333333333333334,
+    "measured_atten_db": 60.384732822594245,
+    "measured_ripple_db": 0.009620154289119961
+  },
+  "highpass_fir": {
+    "numtaps": 183,
+    "formula_numtaps": 169,
+    "beta": 3.7464690407809824,
+    "design_atten_db": 43.0,
+    "cutoff_hz": 0.10073749075066267,
+    "delay_s": 12.133333333333333,
+    "measured_atten_db": 40.090520493937014,
+    "measured_ripple_db": 0.06281476034971341
+  },
+  "highpass_iir": {
+    "order": 6,
+    "cutoff_hz": 0.12685939843156024,
+    "analog_cutoff_rad_s": 0.7978322028176811,
+    "group_delay_s_at_f1_f2_f3": [
+      1.3789460534676603,
+      0.3197747412393241,
+      0.14284148638600236
+    ],
+    "max_pole_radius": 0.9729118607321128
+  },
+  "shake": {
+    "raw_rms_m": 0.29757889359470685,
+    "after_chain_rms_m": 0.2770836494930879,
+    "theory_fraction_passed": 0.8519001538231873
+  },
+  "budgets": {
+    "S1_clean": {
+      "peak": {
+        "fir": {
+          "signal_rms_m": 0.5935650965911236,
+          "total_error_rms_m": 0.026452948425110416,
+          "shake_error_rms_m": 0.0,
+          "geometry_error_rms_m": 0.006028938457379704,
+          "noise_error_rms_m": 0.025456340589881214,
+          "snr_db": 27.019885400157982
+        },
+        "iir": {
+          "signal_rms_m": 0.5919791956371018,
+          "total_error_rms_m": 0.026239499226532566,
+          "shake_error_rms_m": 0.0,
+          "geometry_error_rms_m": 0.006030760783761344,
+          "noise_error_rms_m": 0.025291613884548803,
+          "snr_db": 27.067018037283717
+        }
+      },
+      "full": {
+        "fir": {
+          "signal_rms_m": 0.3381248387562103,
+          "total_error_rms_m": 0.026424767983689975,
+          "shake_error_rms_m": 0.0,
+          "geometry_error_rms_m": 0.003470784035076892,
+          "noise_error_rms_m": 0.026077974433147234,
+          "snr_db": 22.141317851354835
+        },
+        "iir": {
+          "signal_rms_m": 0.32980229996226723,
+          "total_error_rms_m": 0.02605890223816892,
+          "shake_error_rms_m": 0.0,
+          "geometry_error_rms_m": 0.0033354109491586887,
+          "noise_error_rms_m": 0.025736644730130015,
+          "snr_db": 22.045951267749473
+        }
+      }
+    },
+    "S2_defaults": {
+      "peak": {
+        "fir": {
+          "signal_rms_m": 0.5935650965911236,
+          "total_error_rms_m": 0.2619724048592874,
+          "shake_error_rms_m": 0.25745778902823424,
+          "geometry_error_rms_m": 0.009739748068670099,
+          "noise_error_rms_m": 0.025456938075725348,
+          "snr_db": 7.104256166864604
+        },
+        "iir": {
+          "signal_rms_m": 0.5919791956371018,
+          "total_error_rms_m": 0.2663747541470047,
+          "shake_error_rms_m": 0.2610735261669644,
+          "geometry_error_rms_m": 0.010789849195720411,
+          "noise_error_rms_m": 0.02529209014566718,
+          "snr_db": 6.9362676474473774
+        }
+      },
+      "full": {
+        "fir": {
+          "signal_rms_m": 0.3381248387562103,
+          "total_error_rms_m": 0.27641334188822647,
+          "shake_error_rms_m": 0.2770836494930879,
+          "geometry_error_rms_m": 0.012609488499525692,
+          "noise_error_rms_m": 0.026078777904050006,
+          "snr_db": 1.75036147320736
+        },
+        "iir": {
+          "signal_rms_m": 0.32980229996226723,
+          "total_error_rms_m": 0.2643685759647688,
+          "shake_error_rms_m": 0.2651111181843405,
+          "geometry_error_rms_m": 0.00973627023707678,
+          "noise_error_rms_m": 0.02573732678911847,
+          "snr_db": 1.9208769658863014
+        }
+      }
+    },
+    "S3_kinematic_steps": {
+      "peak": {
+        "fir": {
+          "signal_rms_m": 0.5177925365333006,
+          "total_error_rms_m": 0.25989720852430803,
+          "shake_error_rms_m": 0.25750877998398114,
+          "geometry_error_rms_m": 0.008831658353972024,
+          "noise_error_rms_m": 0.025458192859370267,
+          "snr_db": 5.9870834263191295
+        },
+        "iir": {
+          "signal_rms_m": 0.5176305824747376,
+          "total_error_rms_m": 0.2641340756433473,
+          "shake_error_rms_m": 0.2611340757526286,
+          "geometry_error_rms_m": 0.009460819317442488,
+          "noise_error_rms_m": 0.02529347698968802,
+          "snr_db": 5.843909891774615
+        }
+      },
+      "full": {
+        "fir": {
+          "signal_rms_m": 0.7136060595333308,
+          "total_error_rms_m": 0.2759990635674579,
+          "shake_error_rms_m": 0.27719193769640893,
+          "geometry_error_rms_m": 0.015329868439362376,
+          "noise_error_rms_m": 0.0260865910887843,
+          "snr_db": 8.251018412120333
+        },
+        "iir": {
+          "signal_rms_m": 0.6782973576224187,
+          "total_error_rms_m": 0.2639825645650525,
+          "shake_error_rms_m": 0.2652105662954381,
+          "geometry_error_rms_m": 0.012761081641371304,
+          "noise_error_rms_m": 0.025744107332298614,
+          "snr_db": 8.19689763106936
+        }
+      }
+    },
+    "S4_ice_shed": {
+      "peak": {
+        "fir": {
+          "signal_rms_m": 0.5935650965911236,
+          "total_error_rms_m": 0.2619724048592874,
+          "shake_error_rms_m": 0.25745778902823424,
+          "geometry_error_rms_m": 0.009739748068670099,
+          "noise_error_rms_m": 0.025456938075725348,
+          "snr_db": 7.104256166864604
+        },
+        "iir": {
+          "signal_rms_m": 0.5919791956371018,
+          "total_error_rms_m": 0.2663747541470047,
+          "shake_error_rms_m": 0.2610735261669644,
+          "geometry_error_rms_m": 0.010789849195720411,
+          "noise_error_rms_m": 0.02529209014566718,
+          "snr_db": 6.9362676474473774
+        }
+      },
+      "full": {
+        "fir": {
+          "signal_rms_m": 0.3381248387562103,
+          "total_error_rms_m": 0.27641334188822647,
+          "shake_error_rms_m": 0.2770836494930879,
+          "geometry_error_rms_m": 0.012609488499525692,
+          "noise_error_rms_m": 0.026078777904050006,
+          "snr_db": 1.75036147320736
+        },
+        "iir": {
+          "signal_rms_m": 0.32980229996226723,
+          "total_error_rms_m": 0.2643685759647688,
+          "shake_error_rms_m": 0.2651111181843405,
+          "geometry_error_rms_m": 0.00973627023707678,
+          "noise_error_rms_m": 0.02573732678911847,
+          "snr_db": 1.9208769658863014
+        }
+      }
+    }
+  },
+  "figures": [
+    "fig01_input_signal.png",
+    "fig02_input_spectrum.png",
+    "fig03_antialias_design.png",
+    "fig04_aliasing_map.png",
+    "fig05_decimation_check.png",
+    "fig06_highpass_magnitude.png",
+    "fig07_delay_and_step.png",
+    "fig08_pole_zero.png",
+    "fig09_filter_outputs.png",
+    "fig10_shake_limit.png"
+  ]
+}

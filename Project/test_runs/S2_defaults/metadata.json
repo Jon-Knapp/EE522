@@ -1,0 +1,590 @@
+{
+  "generated_at": "2026-12-06T15:48:25",
+  "gallop_sim_version": "0.2.0",
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "opencv": "5.0.0"
+  },
+  "frames_written": 3600,
+  "camera": {
+    "K": [
+      [
+        1004.5987693551938,
+        0.0,
+        640.0
+      ],
+      [
+        0.0,
+        1004.5987693551938,
+        360.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "R": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        -0.0,
+        0.07597029192821864,
+        -0.9971100815578695
+      ],
+      [
+        0.0,
+        0.9971100815578695,
+        0.07597029192821864
+      ]
+    ],
+    "t": [
+      -125.0,
+      23.930641957388872,
+      208.78535479172686
+    ],
+    "position_m": [
+      125.0,
+      -210.0,
+      8.0
+    ],
+    "target_m": [
+      125.0,
+      0.0,
+      24.0
+    ],
+    "hfov_deg": 65.0,
+    "width_px": 1280,
+    "height_px": 720,
+    "horizon_v_px": 436.54085861753856
+  },
+  "conductors": [
+    {
+      "name": "shield",
+      "sag_m": 4.665290770638013,
+      "sag_ratio": 0.01866116308255205,
+      "frequencies_hz": [
+        0.2563994487560924,
+        0.5127988975121848,
+        0.7691983462682772
+      ],
+      "mode_numbers": [
+        1,
+        2,
+        3
+      ],
+      "diameter_m": 0.009144,
+      "aero_diameter_m": 0.021144,
+      "tension_n": 10900.0,
+      "tension_pct_rts": 15.912408759124087,
+      "bare_mass_per_m": 0.4063,
+      "mass_per_m": 0.6632119073882046,
+      "ice_thickness_m": 0.006,
+      "mean_height_m": 30.41980615290799,
+      "wind_factor": 1.142822475898008,
+      "a1": [
+        0.36,
+        1.2,
+        0.72
+      ],
+      "a3": 22.43248299480887,
+      "sway_ratio": 0.13286427301737191,
+      "sway_phase_deg": 49.319014135479016,
+      "orbit_width_ratio": 0.1,
+      "orbit_tilt_deg": 5.0,
+      "upward_bias": 0.5,
+      "blowout_peak_wind_deg": 34.18101625082555,
+      "envelope_max_pkpk_m": 3.2203164010856296,
+      "midspan_depth_m": 213.96954542297823,
+      "metres_per_pixel_midspan": 0.2129900532929336,
+      "critical_wind_conductor_ms": [
+        17.96675266540293,
+        10.780051599241759,
+        26.950128998104393
+      ],
+      "critical_wind_ms": [
+        15.72138546827669,
+        9.432831280966015,
+        23.582078202415033
+      ],
+      "predicted_amplitude_ref_wind_m": [
+        0.0,
+        0.99955185413157,
+        0.0
+      ],
+      "predicted_amplitude_peak_wind_m": [
+        0.2529851355339492,
+        1.121221937042941,
+        0.0
+      ],
+      "book_notes": [
+        "shield: f*Ymax/V = 0.007 at 0.26 Hz is outside the observed 0.05-0.3"
+      ]
+    },
+    {
+      "name": "phase_A",
+      "sag_m": 4.835769516627703,
+      "sag_ratio": 0.019343078066510814,
+      "frequencies_hz": [
+        0.2518437268766567,
+        0.5036874537533134,
+        0.7555311806299702
+      ],
+      "mode_numbers": [
+        1,
+        2,
+        3
+      ],
+      "diameter_m": 0.028143,
+      "aero_diameter_m": 0.040143,
+      "tension_n": 35000.0,
+      "tension_pct_rts": 24.982155603140615,
+      "bare_mass_per_m": 1.6281,
+      "mass_per_m": 2.207322349046188,
+      "ice_thickness_m": 0.006,
+      "mean_height_m": 24.35615365558153,
+      "wind_factor": 1.1127383207067463,
+      "a1": [
+        0.6,
+        2.0,
+        1.2
+      ],
+      "a3": 11.98719905909649,
+      "sway_ratio": 0.13286427301737191,
+      "sway_phase_deg": 49.319014135479016,
+      "orbit_width_ratio": 0.1,
+      "orbit_tilt_deg": 5.0,
+      "upward_bias": 0.5,
+      "blowout_peak_wind_deg": 20.166584510544176,
+      "envelope_max_pkpk_m": 7.461081758238223,
+      "midspan_depth_m": 215.37913781923373,
+      "metres_per_pixel_midspan": 0.2143931929734254,
+      "critical_wind_conductor_ms": [
+        18.562038123260255,
+        11.137222873956153,
+        27.84305718489038
+      ],
+      "critical_wind_ms": [
+        16.681404583487996,
+        10.008842750092798,
+        25.022106875231994
+      ],
+      "predicted_amplitude_ref_wind_m": [
+        0.0,
+        1.6568880846867229,
+        0.0
+      ],
+      "predicted_amplitude_peak_wind_m": [
+        0.0,
+        1.8748316199338653,
+        0.0
+      ],
+      "book_notes": []
+    },
+    {
+      "name": "phase_B",
+      "sag_m": 4.835769516627703,
+      "sag_ratio": 0.019343078066510814,
+      "frequencies_hz": [
+        0.2518437268766567,
+        0.5036874537533134,
+        0.7555311806299702
+      ],
+      "mode_numbers": [
+        1,
+        2,
+        3
+      ],
+      "diameter_m": 0.028143,
+      "aero_diameter_m": 0.040143,
+      "tension_n": 35000.0,
+      "tension_pct_rts": 24.982155603140615,
+      "bare_mass_per_m": 1.6281,
+      "mass_per_m": 2.207322349046188,
+      "ice_thickness_m": 0.006,
+      "mean_height_m": 18.25615365558153,
+      "wind_factor": 1.0749026012826062,
+      "a1": [
+        0.54,
+        1.8,
+        1.08
+      ],
+      "a3": 11.141076619626295,
+      "sway_ratio": 0.13286427301737191,
+      "sway_phase_deg": 49.319014135479016,
+      "orbit_width_ratio": 0.1,
+      "orbit_tilt_deg": 5.0,
+      "upward_bias": 0.5,
+      "blowout_peak_wind_deg": 18.917362833876016,
+      "envelope_max_pkpk_m": 7.461081758238223,
+      "midspan_depth_m": 217.3486676374728,
+      "metres_per_pixel_midspan": 0.2163537068405718,
+      "critical_wind_conductor_ms": [
+        20.624486803622503,
+        12.374692082173503,
+        30.936730205433754
+      ],
+      "critical_wind_ms": [
+        19.18730755606391,
+        11.512384533638349,
+        28.780961334095867
+      ],
+      "predicted_amplitude_ref_wind_m": [
+        0.0,
+        1.3165866526141146,
+        0.0
+      ],
+      "predicted_amplitude_peak_wind_m": [
+        0.0,
+        1.5424366299426764,
+        0.0
+      ],
+      "book_notes": []
+    },
+    {
+      "name": "phase_C",
+      "sag_m": 4.835769516627703,
+      "sag_ratio": 0.019343078066510814,
+      "frequencies_hz": [
+        0.2518437268766567,
+        0.5036874537533134,
+        0.7555311806299702
+      ],
+      "mode_numbers": [
+        1,
+        2,
+        3
+      ],
+      "diameter_m": 0.028143,
+      "aero_diameter_m": 0.040143,
+      "tension_n": 35000.0,
+      "tension_pct_rts": 24.982155603140615,
+      "bare_mass_per_m": 1.6281,
+      "mass_per_m": 2.207322349046188,
+      "ice_thickness_m": 0.006,
+      "mean_height_m": 12.166153655581532,
+      "wind_factor": 1.023807709742409,
+      "a1": [
+        0.48,
+        1.6,
+        0.96
+      ],
+      "a3": 9.899185998739373,
+      "sway_ratio": 0.13286427301737191,
+      "sway_phase_deg": 49.319014135479016,
+      "orbit_width_ratio": 0.1,
+      "orbit_tilt_deg": 5.0,
+      "upward_bias": 0.5,
+      "blowout_peak_wind_deg": 17.270884883567675,
+      "envelope_max_pkpk_m": 7.461081758238223,
+      "midspan_depth_m": 214.45305996062874,
+      "metres_per_pixel_midspan": 0.21347135443762927,
+      "critical_wind_conductor_ms": [
+        23.202547654075317,
+        13.92152859244519,
+        34.803821481112976
+      ],
+      "critical_wind_ms": [
+        22.66299367867927,
+        13.597796207207562,
+        33.99449051801891
+      ],
+      "predicted_amplitude_ref_wind_m": [
+        0.0,
+        0.795293765755167,
+        0.0
+      ],
+      "predicted_amplitude_peak_wind_m": [
+        0.0,
+        1.0750812690437455,
+        0.0
+      ],
+      "book_notes": []
+    },
+    {
+      "name": "shield_2",
+      "sag_m": 4.665290770638013,
+      "sag_ratio": 0.01866116308255205,
+      "frequencies_hz": [
+        0.2563994487560924,
+        0.5127988975121848,
+        0.7691983462682772
+      ],
+      "mode_numbers": [
+        1,
+        2,
+        3
+      ],
+      "diameter_m": 0.009144,
+      "aero_diameter_m": 0.021144,
+      "tension_n": 10900.0,
+      "tension_pct_rts": 15.912408759124087,
+      "bare_mass_per_m": 0.4063,
+      "mass_per_m": 0.6632119073882046,
+      "ice_thickness_m": 0.006,
+      "mean_height_m": 30.41980615290799,
+      "wind_factor": 1.142822475898008,
+      "a1": [
+        0.36,
+        1.2,
+        0.72
+      ],
+      "a3": 22.43248299480887,
+      "sway_ratio": 0.13286427301737191,
+      "sway_phase_deg": 49.319014135479016,
+      "orbit_width_ratio": 0.1,
+      "orbit_tilt_deg": 5.0,
+      "upward_bias": 0.5,
+      "blowout_peak_wind_deg": 34.18101625082555,
+      "envelope_max_pkpk_m": 3.2203164010856296,
+      "midspan_depth_m": 207.98688493363102,
+      "metres_per_pixel_midspan": 0.20703477973313497,
+      "critical_wind_conductor_ms": [
+        17.96675266540293,
+        10.780051599241759,
+        26.950128998104393
+      ],
+      "critical_wind_ms": [
+        15.72138546827669,
+        9.432831280966015,
+        23.582078202415033
+      ],
+      "predicted_amplitude_ref_wind_m": [
+        0.0,
+        0.99955185413157,
+        0.0
+      ],
+      "predicted_amplitude_peak_wind_m": [
+        0.2529851355339492,
+        1.121221937042941,
+        0.0
+      ],
+      "book_notes": [
+        "shield_2: f*Ymax/V = 0.007 at 0.26 Hz is outside the observed 0.05-0.3"
+      ]
+    }
+  ],
+  "config": {
+    "AIR_DENSITY_KGM3": 1.25,
+    "ALERT_CLEAR_M": 0.5,
+    "ALERT_THRESHOLD_M": 0.75,
+    "AMPLITUDE_CALIBRATION": "hunt_richards",
+    "BACKGROUND_IMAGE": null,
+    "BLOWOUT_DRAG_COEFF": 1.0,
+    "BLOWOUT_ENABLED": true,
+    "BLUR_SIGMA_PX": 0.0,
+    "CAMERA_HFOV_DEG": 65.0,
+    "CAMERA_POSITION_M": [
+      125.0,
+      -210.0,
+      8.0
+    ],
+    "CAMERA_TARGET_M": [
+      125.0,
+      0.0,
+      24.0
+    ],
+    "CLOUD_COVER": 0.5,
+    "CLOUD_DRIFT_PX_PER_S": 4.0,
+    "CONDUCTORS": [
+      {
+        "name": "shield",
+        "attach_y_m": 3.0,
+        "attach_z_m": 33.53,
+        "insulator_m": 0.0,
+        "preset": "ehs_3_8_steel",
+        "tension_n": 10900.0,
+        "aero_scale": 0.6
+      },
+      {
+        "name": "phase_A",
+        "attach_y_m": 4.88,
+        "attach_z_m": 27.58,
+        "insulator_m": 2.29,
+        "aero_scale": 1.0
+      },
+      {
+        "name": "phase_B",
+        "attach_y_m": 7.32,
+        "attach_z_m": 21.48,
+        "insulator_m": 2.29,
+        "aero_scale": 0.9
+      },
+      {
+        "name": "phase_C",
+        "attach_y_m": 4.88,
+        "attach_z_m": 15.39,
+        "insulator_m": 2.29,
+        "aero_scale": 0.8
+      },
+      {
+        "name": "shield_2",
+        "attach_y_m": -3.0,
+        "attach_z_m": 33.53,
+        "insulator_m": 0.0,
+        "preset": "ehs_3_8_steel",
+        "tension_n": 10900.0,
+        "aero_scale": 0.6
+      }
+    ],
+    "CONDUCTOR_DIAMETER_M": 0.028143,
+    "CONDUCTOR_MASS_PER_M": 1.6281,
+    "CONDUCTOR_POINTS": 240,
+    "CONDUCTOR_PRESET": "drake_acsr",
+    "CONDUCTOR_TENSION_N": 35000.0,
+    "CROSSARM_DEPTH_M": 1.5,
+    "DAMPING_RATIO": 0.04,
+    "DEN_HARTOG_A1": 2.0,
+    "DURATION_S": 120.0,
+    "FOG_COLOR_BGR": [
+      205,
+      205,
+      205
+    ],
+    "FOG_DENSITY": 0.12,
+    "FPS": 30.0,
+    "GRAVITY_MS2": 9.81,
+    "GROUND_COLOR_BGR": [
+      205,
+      208,
+      205
+    ],
+    "GT_SAMPLE_FRACTIONS": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "HUNT_RICHARDS_RATIO": 0.1,
+    "ICE_DENSITY_KGM3": 900.0,
+    "ICE_SHED_EVENTS": [],
+    "ICE_THICKNESS_M": 0.006,
+    "ILLUMINATION_FLICKER_STD": 0.01,
+    "ILLUMINATION_GAIN": 1.0,
+    "IMAGE_HEIGHT_PX": 720,
+    "IMAGE_WIDTH_PX": 1280,
+    "INITIAL_PERTURBATION_M": 0.05,
+    "KINEMATIC_AMPLITUDES_M": [
+      0.2,
+      1.5,
+      0.3
+    ],
+    "KINEMATIC_ENVELOPE": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        20.0,
+        0.0
+      ],
+      [
+        50.0,
+        1.0
+      ],
+      [
+        90.0,
+        1.0
+      ],
+      [
+        110.0,
+        0.0
+      ]
+    ],
+    "MIN_WIRE_ALPHA": 0.35,
+    "MODE_AERO_WEIGHTS": [
+      0.3,
+      1.0,
+      0.6
+    ],
+    "MODE_COUPLING": true,
+    "MODE_NUMBERS": [
+      1,
+      2,
+      3
+    ],
+    "MOTION_MODEL": "den_hartog",
+    "ORBIT_STATIC_QUANTILE": 0.25,
+    "ORBIT_TILT_DEG": 5.0,
+    "ORBIT_WIDTH_RATIO": 0.1,
+    "OUTPUT_DIR": "/mnt/user-data/outputs/test_runs",
+    "PHYSICS_SUBSTEPS": 20,
+    "PRECIP_DRIFT_PX_PER_MS": 12.0,
+    "PRECIP_PARTICLES": 350,
+    "PREVIEW": false,
+    "RANDOM_SEED": 42,
+    "REFERENCE_WIND_MS": 15.0,
+    "RUN_NAME": "S2_defaults",
+    "SAMPLE_FRAME_INTERVAL_S": 10.0,
+    "SAVE_CLEAN_VIDEO": false,
+    "SAVE_VIDEO": true,
+    "SENSOR_NOISE_STD": 3.0,
+    "SHAKE_ENABLED": true,
+    "SHAKE_ROT_STD_DEG": 0.05,
+    "SHAKE_SCALES_WITH_WIND": true,
+    "SHAKE_STD_PX": 1.5,
+    "SHAKE_TIMESCALE_S": 0.5,
+    "SKY_STYLE": "overcast",
+    "SPAN_LENGTH_M": 250.0,
+    "SWAY_PHASE_DEG": null,
+    "SWAY_RATIO": null,
+    "TARGET_AMPLITUDE_M": 1.5,
+    "TERRAIN_CATEGORY": 1,
+    "TOWER_BASE_HALF_WIDTH_M": 4.0,
+    "TOWER_BRACE_SPACING_M": 4.0,
+    "TOWER_COLOR_BGR": [
+      70,
+      70,
+      75
+    ],
+    "TOWER_MEMBER_WIDTH_M": 0.15,
+    "TOWER_PEAK_ABOVE_M": 1.0,
+    "TOWER_TOP_HALF_WIDTH_M": 1.0,
+    "TREELINE_COLOR_BGR": [
+      60,
+      72,
+      58
+    ],
+    "TREELINE_HEIGHT_PX": 14,
+    "VIDEO_CODEC": "mp4v",
+    "WEATHER": "snow",
+    "WIND_ANGLE_DEG": 0.0,
+    "WIND_GUST_STD_MS": null,
+    "WIND_GUST_TIMESCALE_S": 5.0,
+    "WIND_SCHEDULE": [
+      [
+        0.0,
+        4.0
+      ],
+      [
+        15.0,
+        4.0
+      ],
+      [
+        40.0,
+        16.0
+      ],
+      [
+        85.0,
+        16.0
+      ],
+      [
+        100.0,
+        5.0
+      ],
+      [
+        120.0,
+        5.0
+      ]
+    ],
+    "WIRE_COLOR_BGR": [
+      55,
+      55,
+      60
+    ]
+  },
+  "reference": "EPRI, Transmission Line Reference Book: Wind-Induced Conductor Motion, 2nd ed. (2006)"
+}

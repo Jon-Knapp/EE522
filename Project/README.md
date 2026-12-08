@@ -104,6 +104,8 @@ python main.py --terrain 3 --no-blowout
 python main.py --no-shake --noise 0 --weather none --clean-video   # easy case for first experiments
 python main.py --preview               # watch while rendering (press q to stop)
 python tools/plot_ground_truth.py output/<run_name>                # sanity-check plot
+python tools/design_filters.py           # DSP filter design figures (needs test_runs/)
+python tools/evaluate_pipeline.py        # run and grade the full DSP pipeline on test_runs/
 pytest                                 # run the tests
 ```
 
@@ -227,7 +229,8 @@ and the checks it passes; the summary:
 
 ```
 Project/
-├── config.py              # all tunable constants
+├── config.py              # all tunable constants (simulator)
+├── dsp_config.py          # all tunable constants (DSP back end)
 ├── main.py                # command-line entry point
 ├── requirements.txt
 ├── SOURCE_MAP.md          # sources and checks for the tower, shield-wire, and conductor values
@@ -242,9 +245,71 @@ Project/
 │   ├── degrade.py         # fog, shake, rain/snow, blur, flicker, noise
 │   ├── ground_truth.py    # CSV/JSON writers, alert hysteresis
 │   └── simulator.py       # orchestrates a run
-├── tools/plot_ground_truth.py
-└── tests/                 # pytest suite (test_reference.py checks the book's worked examples)
+├── gallop_dsp/
+│   ├── io.py              # loads a run folder
+│   ├── measurement.py     # pixels -> metres by back-projection; error split for analysis
+│   ├── filters.py         # Kaiser FIR and Butterworth (bilinear) design, filtering, polyphase decimation
+│   ├── chain.py           # anti-alias + decimate + blowout high-pass front end, error budget
+│   ├── spectral.py        # STFT peak estimator (frequency, mode, amplitude), Welch PSD
+│   ├── alerts.py          # hysteresis alert on the estimated amplitude
+│   └── scoring.py         # comparison with ground truth: accuracy, detection, delay, false alarms
+├── test_runs/             # S1-S4 test scenarios and make_test_runs.py
+├── figures/filter_design/ # filter-design figures and design_summary.md (from tools/design_filters.py)
+├── figures/estimation/    # estimation/alert figures, results.csv, results_summary.md (from tools/evaluate_pipeline.py)
+├── tools/
+│   ├── plot_ground_truth.py
+│   ├── design_filters.py  # designs the DSP filters and draws the supporting figures
+│   └── evaluate_pipeline.py # runs the whole pipeline on every scenario and grades it
+└── tests/                 # pytest suite (test_reference.py checks the book's worked examples,
+                           # test_dsp.py checks the DSP code against scipy.signal and its specs)
 ```
+
+## DSP back end (`gallop_dsp`)
+
+The EE 522 part of the project: turning a conductor's pixel track into a clean,
+band-limited displacement signal. Settings live in `dsp_config.py`.
+
+```
+pixels (30 fps) -> metres in the conductor's plane -> anti-alias FIR -> decimate by 4 (7.5 Hz)
+               -> blowout high-pass: Kaiser FIR (linear phase, ~12 s delay)
+                                  or Butterworth IIR (order 6, ~0.3-1.4 s delay, nonlinear phase)
+               -> 16 s Hann STFT every 4 s: peak frequency, mode n = round(f/f1), amplitude
+               -> hysteresis alert (raise 0.75 m, clear 0.50 m)
+```
+
+- **Measurement.** Each pixel defines a camera ray (from `K`, `R`, `t` in `metadata.json`);
+  intersecting it with the conductor's vertical plane gives the height in metres. Camera
+  shake is **not** removed; it stays in the signal as noise. Wire-localization error is
+  modelled as 0.25 px white noise.
+- **Anti-alias + decimation.** Kaiser-window FIR, pass 0–3 Hz, stop ≥ 4.5 Hz at ≥ 60 dB,
+  computed in polyphase form so only every 4th output is evaluated.
+- **Blowout rejection.** High-pass with edges tied to the span's one-loop frequency f1:
+  stop ≤ 0.2 f1 at ≥ 40 dB, pass ≥ 0.6 f1 with ≤ 0.5 dB ripple. Designed both as a Kaiser
+  FIR and as a Butterworth IIR via pre-warping and the bilinear transform.
+- **Spectral estimation.** 16 s Hann window, 75 % overlap, zero-padded 512-point FFT,
+  parabolic peak interpolation on the log magnitude, and amplitude from the windowed DTFT at
+  the refined frequency (no scalloping loss). The mode number n = round(f/f1) converts the
+  tracked point's amplitude to the conductor amplitude, A / |sin(nπx)|.
+- **Alerting and scoring.** Same hysteresis as the ground truth. `tools/evaluate_pipeline.py`
+  scores frequency, mode, amplitude, detection, delay, and false alarms for every scenario,
+  conductor, filter path, and 8 / 16 / 32 s window; ice-shedding alerts count as not gallop.
+
+Filtering, decimation, and the Butterworth design are written out by hand and checked
+against `scipy.signal` in `tests/test_dsp.py`. To regenerate the design figures and
+`figures/filter_design/design_summary.md` (every design number, measured performance,
+and the error budget for S1–S4):
+
+```powershell
+python tools/design_filters.py
+```
+
+Main results: both high-pass filters remove blowout, but camera shake sits in the same
+frequency band as gallop and passes through almost untouched (about 93 % of its RMS). With
+the 16 s window every true gallop alert in S1–S4 is detected (mean delay 23–26 s per scenario
+on the FIR path, 11–15 s on the IIR path), but shake lifts the no-gallop estimate to
+0.53 m, close to the 0.75 m threshold, and the ice-shedding ring-down raises a false alarm.
+Shake is therefore the limiting error for a camera monitor that relies on temporal
+filtering alone. `figures/estimation/results_summary.md` has the full tables.
 
 ## Limitations
 
