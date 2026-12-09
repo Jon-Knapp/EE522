@@ -370,6 +370,42 @@ def alarm_runs(plt, runs_dir, out):
     save(plt, fig, out, "alarm_runs.png")
 
 
+def line_of_sight(plt, out):
+    """Side view (looking along the span) of how one pixel becomes a height: a line of sight meets the wire's plane."""
+    fig, ax = plt.subplots(figsize=(8.2, 4.6))
+    cam = (0.0, 8.0)                     # camera 210 m from the wire's plane, 8 m up
+    plane_x, wire_z = 210.0, 21.0
+    slope = (wire_z - cam[1]) / plane_x
+    ray = lambda x: cam[1] + slope * x
+    ax.axvspan(plane_x - 3, plane_x + 3, color=BLUE, alpha=0.12, lw=0)
+    ax.plot([plane_x, plane_x], [0, 36], color=BLUE, lw=1.2, ls=(0, (4, 3)))
+    ax.plot([0, plane_x], [cam[1], wire_z], color=ORANGE, lw=2.6)
+    ax.plot([plane_x, 300], [wire_z, ray(300)], color=ORANGE, lw=2.0, ls=(0, (4, 3)))
+    xs = [55, 110, 160, 265]
+    ax.plot(xs, [ray(x) for x in xs], "o", ms=10, mfc="white", mec=GREY, mew=2.0, zorder=4)
+    ax.plot([plane_x], [wire_z], "o", ms=14, color=BLUE, zorder=5)
+    ax.plot([cam[0]], [cam[1]], "s", ms=15, color=VIOLET, zorder=5)
+    ax.plot([-8, 340], [0, 0], color=INK2, lw=1.2)
+    ax.annotate("camera: position, aim and lens\nknown from calibration", xy=(cam[0], cam[1] + 0.8), xytext=(-4, 17.5),
+                fontsize=14, color=VIOLET, fontweight="bold", va="bottom",
+                arrowprops=dict(arrowstyle="->", color=VIOLET, lw=1.3))
+    ax.text(155, 13.8, "one pixel's line of sight", fontsize=14, color=ORANGE, ha="center", va="top", fontweight="bold")
+    ax.text(40, 1.2, "every point on this line lands on\nthe same pixel, so one pixel can't\ntell how far away the wire is",
+            fontsize=13.5, color=INK2, va="bottom")
+    ax.annotate("", xy=(55, ray(55) - 0.9), xytext=(55, 8.4), arrowprops=dict(arrowstyle="->", color=GREY, lw=1.3))
+    ax.text(plane_x + 7, 35.0, "the wire's vertical plane\n(it hangs between\nits two towers)", fontsize=14,
+            color=BLUE, ha="left", va="top", fontweight="bold")
+    ax.annotate("where they cross\n= the wire\n\u2192 its height in meters", xy=(plane_x + 0.8, wire_z - 0.9),
+                xytext=(plane_x + 9, 12.5), fontsize=14, color=INK, ha="left", va="top", fontweight="bold",
+                arrowprops=dict(arrowstyle="->", color=INK, lw=1.3))
+    ax.set_xlim(-8, 340)
+    ax.set_ylim(0, 36)
+    ax.set_xlabel("Distance from the camera (m)")
+    ax.set_ylabel("Height (m)")
+    ax.grid(False)
+    save(plt, fig, out, "line_of_sight.png")
+
+
 def main(argv=None):
     """Draw every slide figure."""
     parser = argparse.ArgumentParser(description="Draw the presentation figures.")
@@ -390,6 +426,7 @@ def main(argv=None):
     hysteresis(plt, args.runs_dir, out)
     before_after(plt, args.runs_dir, out)
     alarm_runs(plt, args.runs_dir, out)
+    line_of_sight(plt, out)
     print(f"STFT example peak: {f_hat:.4f} Hz, {a_hat:.3f} m")
     for path in sorted(out.glob("*.png")):
         print(f"wrote {path}")
